@@ -55,13 +55,19 @@ export const OPENAI_COMPAT = {
     modelsUrl: "https://integrate.api.nvidia.com/v1/models",
     maxTokensField: "max_tokens",
   },
+  opencode: {
+    label: "OpenCode Zen",
+    chatUrl: "https://opencode.ai/inference/openai/v1/chat/completions",
+    modelsUrl: "https://opencode.ai/zen/v1/models",
+    maxTokensField: "max_tokens",
+  },
 } satisfies Record<string, CompatPreset>;
 
 export type CompatId = keyof typeof OPENAI_COMPAT;
 
 /** The pooled free providers, in the order the ladder tries them after Gemini/Groq.
  *  Mistral last: its free tier trains on what it's sent. */
-export const EXTRA_PROVIDERS = ["openrouter", "nvidia", "mistral"] as const;
+export const EXTRA_PROVIDERS = ["openrouter", "nvidia", "mistral", "opencode"] as const;
 export type ExtraProviderId = (typeof EXTRA_PROVIDERS)[number];
 
 export function isCompatProvider(id: string): id is CompatId {

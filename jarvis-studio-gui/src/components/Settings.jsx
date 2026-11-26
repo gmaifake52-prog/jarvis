@@ -53,6 +53,7 @@ const PROVIDER_NAME = {
   openrouter: "OpenRouter",
   nvidia: "NVIDIA NIM",
   mistral: "Mistral",
+  opencode: "OpenCode Zen",
   offline: "Offline",
 };
 
@@ -384,6 +385,7 @@ export default function Settings({
   const [openrouterKey, setOpenrouterKey] = useState("");
   const [mistralKey, setMistralKey] = useState("");
   const [nvidiaKey, setNvidiaKey] = useState("");
+  const [opencodeKey, setOpencodeKey] = useState("");
   const [tavilyKey, setTavilyKey] = useState("");
   const [elevenKey, setElevenKey] = useState("");
   const [mapsKey, setMapsKey] = useState("");
@@ -493,6 +495,7 @@ export default function Settings({
     if (openrouterKey.trim()) cfg.openrouter_api_key = openrouterKey.trim();
     if (mistralKey.trim()) cfg.mistral_api_key = mistralKey.trim();
     if (nvidiaKey.trim()) cfg.nvidia_api_key = nvidiaKey.trim();
+    if (opencodeKey.trim()) cfg.opencode_api_key = opencodeKey.trim();
     if (tavilyKey.trim()) cfg.tavily_api_key = tavilyKey.trim();
     if (elevenKey.trim()) cfg.elevenlabs_api_key = elevenKey.trim();
     if (mapsKey.trim()) cfg.google_maps_key = mapsKey.trim();
@@ -673,7 +676,7 @@ export default function Settings({
   // the model list is exactly what those keys reach (sysInfo.reachable_models). An
   // option's value carries its provider ("groq::llama-…"): the same id can be
   // served by two providers, and picking a model picks its provider too.
-  const keyedProviders = ["gemini", "vertex", "groq", "openrouter", "nvidia", "mistral"].filter(
+  const keyedProviders = ["gemini", "vertex", "groq", "openrouter", "nvidia", "mistral", "opencode"].filter(
     (p) => (p === "vertex" ? sysInfo.has_vertex_sa : sysInfo[`has_${p}_key`]),
   );
   const reachable = (sysInfo.reachable_models || []).filter(
@@ -876,6 +879,7 @@ export default function Settings({
             ["OpenRouter", "openrouter", openrouterKey, setOpenrouterKey, "sk-or-…"],
             ["NVIDIA NIM", "nvidia", nvidiaKey, setNvidiaKey, "nvapi-…"],
             ["Mistral", "mistral", mistralKey, setMistralKey, "Mistral API key"],
+            ["OpenCode Zen", "opencode", opencodeKey, setOpencodeKey, "OpenCode API key"],
           ].map(([label, id, value, set, hint]) => (
             <KeyField
               key={id}
@@ -1558,7 +1562,7 @@ export default function Settings({
         desc: IS_MOBILE
           ? "Credentials for model providers. Encrypted on this phone."
           : "Credentials for model providers and services.",
-        words: "groq gemini openrouter nvidia mistral tavily credentials",
+        words: "groq gemini openrouter nvidia mistral opencode tavily credentials",
         value: keyCount ? `${keyCount} connected` : "None",
         tone: keyCount ? "on" : "warn",
         body: keysPage,

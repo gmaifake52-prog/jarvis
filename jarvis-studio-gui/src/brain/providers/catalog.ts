@@ -205,8 +205,45 @@ export function pickNvidia(json: ModelListing): string[] {
   return [...new Set([...NVIDIA_SEED, ...rankBySize(ids)])].slice(0, CANDIDATES_PER_PROVIDER);
 }
 
+const OPENCODE_FREE_MODELS = [
+  "beam-free",
+  "big-pickle",
+  "deepseek-v4.1-flash-free",
+  "flint-40b-free",
+  "hy4-flash-free",
+  "seaglass-alpha-free",
+];
+
+/** OpenCode Zen publishes a /models listing with cost + capability metadata; keep
+ *  the free, tool-capable chat models, leading with the curated free set. */
+export function pickOpenCode(json: ModelListing): string[] {
+  const data = (json?.data ?? []) as Array<Record<string, unknown>>;
+  const ids: string[] = data
+    .filter((m) => typeof m?.id === "string")
+    .filter((m) => m.type === "chat" || m.type == null)
+    .filter((m) => {
+      const caps = m.capabilities as { tools?: { supported?: boolean } } | undefined;
+      return caps?.tools?.supported !== false;
+    })
+    .filter((m) => {
+      const cost = (m.cost as { text?: { input?: { price?: number }; output?: { price?: number } } } | undefined)?.text;
+      const price = cost?.input?.price ?? cost?.output?.price ?? 0;
+      const id = m.id as string;
+      return price === 0 || /-free$/.test(id) || OPENCODE_FREE_MODELS.includes(id);
+    })
+    .map((m) => m.id as string)
+    .filter((id) => !NOT_CHAT.test(id));
+  const set = new Set(ids);
+  const ordered = [
+    ...OPENCODE_FREE_MODELS.filter((id) => set.has(id)),
+    ...ids.filter((id) => !OPENCODE_FREE_MODELS.includes(id)),
+  ];
+  return [...new Set(ordered)].slice(0, CANDIDATES_PER_PROVIDER);
+}
+
 const PICKERS: Record<ExtraProviderId, (json: ModelListing) => string[]> = {
   openrouter: pickOpenRouter,
   mistral: pickMistral,
   nvidia: pickNvidia,
+  opencode: pickOpenCode,
 };
