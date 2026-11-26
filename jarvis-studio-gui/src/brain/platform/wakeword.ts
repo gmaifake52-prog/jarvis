@@ -132,6 +132,7 @@ export class WakeWordListener {
   private bootTimer?: ReturnType<typeof setTimeout>;
   private pollTimer?: ReturnType<typeof setInterval>;
   private lastSeq = -1; // baseline set on first poll so we ignore prior detections
+  private cooldownUntil = 0; // ignore detections for a few seconds after a false wake
   private notListeningStreak = 0;
   private onVisible?: () => void;
   /** When the in-flight poll started (0 = none). See poll(). */
@@ -268,6 +269,7 @@ export class WakeWordListener {
 
   private async onWake(clip?: Clip): Promise<void> {
     if (!this.on || this.opts.isBusy() || this.handling) return;
+    if (Date.now() < this.cooldownUntil) return;
     this.handling = true;
     this.handlingSince = Date.now();
     // Light the HUD "listening" state the INSTANT we pick up the wake — the command is
@@ -298,6 +300,7 @@ export class WakeWordListener {
       const clean = commandAfterWake(text);
       if (clean === null) {
         console.info(`[wake] ignored — no "Hey Jarvis" in the clip: "${text.slice(0, 60)}"`);
+        this.cooldownUntil = Date.now() + 3000;
         return;
       }
       // Drop empty commands and Whisper's stock silence hallucinations ("thank you",
@@ -305,6 +308,10 @@ export class WakeWordListener {
       if (clean && !isNoiseTranscript(clean) && this.on) {
         this.opts.onCommand(clean);
         await this.settle();
+      } else {
+        // No real command followed the wake — likely a false trigger or a bare wake.
+        // Cool down briefly so ambient speech doesn't re-fire the listener in a loop.
+        this.cooldownUntil = Date.now() + 3000;
       }
     } finally {
       this.handling = false;
